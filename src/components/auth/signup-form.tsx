@@ -58,43 +58,39 @@ export function SignupForm() {
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
     
-    createUserWithEmailAndPassword(auth, values.email, values.password)
-      .then(userCredential => {
-        const user = userCredential.user;
+    try {
+      const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
+      const user = userCredential.user;
 
-        const userProfileData = {
-          name: values.name,
-          email: values.email,
-          role: values.role,
-        };
-        const userDocRef = doc(db, "users", user.uid);
-        setDocumentNonBlocking(userDocRef, userProfileData, { merge: false });
+      const userProfileData = {
+        name: values.name,
+        email: values.email,
+        role: values.role,
+      };
+      const userDocRef = doc(db, "users", user.uid);
+      setDocumentNonBlocking(userDocRef, userProfileData, { merge: false });
 
-        if (values.role === "Admin") {
-          const adminRoleData = { isAdmin: true };
-          const adminDocRef = doc(db, "roles_admin", user.uid);
-          setDocumentNonBlocking(adminDocRef, adminRoleData, { merge: false });
-        }
+      if (values.role === "Admin") {
+        const adminRoleData = { }; // Empty object for existence check
+        const adminDocRef = doc(db, "roles_admin", user.uid);
+        setDocumentNonBlocking(adminDocRef, adminRoleData, { merge: false });
+      }
 
-        toast({
-          title: "Account Created",
-          description: "You have successfully signed up. Redirecting...",
-        });
-        router.push("/dashboard");
-
-      })
-      .catch((error: any) => {
-        // This will catch auth errors (e.g., email-already-in-use)
-        // Firestore permission errors are now handled by the non-blocking writer.
-        toast({
-          variant: "destructive",
-          title: "Signup Failed",
-          description: error.message || "An unexpected error occurred.",
-        });
-      })
-      .finally(() => {
-        setIsLoading(false);
+      toast({
+        title: "Account Created",
+        description: "You have successfully signed up. Redirecting...",
       });
+      router.push("/dashboard");
+
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Signup Failed",
+        description: error.message || "An unexpected error occurred.",
+      });
+    } finally {
+      setIsLoading(false);
+    }
   }
 
   return (
