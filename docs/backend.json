@@ -1,0 +1,198 @@
+{
+  "entities": {
+    "Department": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Department",
+      "type": "object",
+      "description": "Represents a department within the university.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the department."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the department."
+        },
+        "description": {
+          "type": "string",
+          "description": "A description of the department."
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ]
+    },
+    "SolarData": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "SolarData",
+      "type": "object",
+      "description": "Represents solar energy data for a specific department at a specific time.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the solar data entry."
+        },
+        "departmentId": {
+          "type": "string",
+          "description": "Reference to Department. (Relationship: Department 1:N SolarData)"
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "Timestamp of when the data was recorded.",
+          "format": "date-time"
+        },
+        "powerGenerated": {
+          "type": "number",
+          "description": "Current solar power generated in kWh."
+        },
+        "energyConsumed": {
+          "type": "number",
+          "description": "Energy consumed in kWh."
+        },
+        "moneySaved": {
+          "type": "number",
+          "description": "Money saved in PKR."
+        },
+        "co2Reduced": {
+          "type": "number",
+          "description": "CO₂ reduced in kg."
+        }
+      },
+      "required": [
+        "id",
+        "departmentId",
+        "timestamp",
+        "powerGenerated",
+        "energyConsumed",
+        "moneySaved",
+        "co2Reduced"
+      ]
+    },
+    "Alert": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Alert",
+      "type": "object",
+      "description": "Represents an alert related to energy generation.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the alert."
+        },
+        "departmentId": {
+          "type": "string",
+          "description": "Reference to Department. (Relationship: Department 1:N Alert)"
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "Timestamp of when the alert was triggered.",
+          "format": "date-time"
+        },
+        "type": {
+          "type": "string",
+          "description": "Type of alert (e.g., 'low_generation', 'high_generation')."
+        },
+        "message": {
+          "type": "string",
+          "description": "Message associated with the alert."
+        },
+        "solarDataId": {
+          "type": "string",
+          "description": "Reference to SolarData. (Relationship: SolarData 1:N Alert)"
+        }
+      },
+      "required": [
+        "id",
+        "departmentId",
+        "timestamp",
+        "type",
+        "message",
+        "solarDataId"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/departments/{departmentId}",
+        "definition": {
+          "entityName": "Department",
+          "schema": {
+            "$ref": "#/backend/entities/Department"
+          },
+          "description": "Stores department information. Admins have read/write access.",
+          "params": [
+            {
+              "name": "departmentId",
+              "description": "Unique identifier for the department."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/departments/{departmentId}/solarData/{solarDataId}",
+        "definition": {
+          "entityName": "SolarData",
+          "schema": {
+            "$ref": "#/backend/entities/SolarData"
+          },
+          "description": "Stores solar data associated with each department. Includes denormalized 'departmentId' for authorization independence.",
+          "params": [
+            {
+              "name": "departmentId",
+              "description": "Unique identifier for the department."
+            },
+            {
+              "name": "solarDataId",
+              "description": "Unique identifier for the solar data entry."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/departments/{departmentId}/alerts/{alertId}",
+        "definition": {
+          "entityName": "Alert",
+          "schema": {
+            "$ref": "#/backend/entities/Alert"
+          },
+          "description": "Stores alerts related to energy generation for each department. Includes denormalized 'departmentId' for authorization independence.",
+          "params": [
+            {
+              "name": "departmentId",
+              "description": "Unique identifier for the department."
+            },
+            {
+              "name": "alertId",
+              "description": "Unique identifier for the alert."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/roles_admin/{uid}",
+        "definition": {
+          "entityName": "role",
+          "schema": {
+            "$ref": "#/backend/entities/Department"
+          },
+          "description": "Stores admin roles. Existence of a document grants admin privileges.",
+          "params": [
+            {
+              "name": "uid",
+              "description": "User ID of the admin."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to support the SolarSmart Monitor application, focusing on role-based access (Admin/User) to monitor solar energy usage, savings, and CO₂ reduction in real-time. It leverages path-based ownership and denormalization to ensure authorization independence and efficient data retrieval.\n\n*   **/departments**: This collection stores department-specific information.  Admins will have read/write access here. The departmentId is used in other collections as a foreign key.  This enables efficient querying and organization of data related to specific departments.\n*   **/departments/{departmentId}/solarData**: This subcollection stores solar data associated with each department. The `departmentId` is denormalized into each `solarData` document to enforce authorization independence.  Admins can manage all data, while users can read solar data specific to their assigned department. The 1:N relationship between Department and SolarData is implemented using a subcollection.\n*   **/departments/{departmentId}/alerts**:  This subcollection stores alerts related to energy generation for each department. The `departmentId` is denormalized into each `alert` document. The `solarDataId` field provides a reference to the specific SolarData document that triggered the alert. The 1:N relationship between Department and Alert is implemented using a subcollection.\n*   **/roles_admin/{uid}**: This collection stores admin roles. The existence of a document in this collection grants admin privileges. This simplifies security rules by using existence checks instead of complex data comparisons.\n\nThis structure achieves Authorization Independence by denormalizing the `departmentId` into the `solarData` and `alerts` documents, avoiding the need for `get()` calls in security rules to verify department ownership. QAPs are supported through structural segregation; each collection has a homogeneous security posture.  Role-based access is enforced using the `roles_admin` collection in conjunction with path-based ownership to control access to department-specific data."
+  }
+}
