@@ -2,7 +2,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { BarChart3, Leaf, Sun, Zap } from 'lucide-react';
+import { BarChart3, Leaf, Sun, Zap, ScanEye, CloudSun, Users, FileDown, Wallet } from 'lucide-react';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 
 const featureCards = [
@@ -17,14 +17,34 @@ const featureCards = [
     description: 'Visualize your daily and weekly energy trends to understand your production patterns.',
   },
   {
-    icon: Leaf,
-    title: 'Sustainability Impact',
-    description: 'See your positive environmental impact by tracking CO₂ reduction and equivalent trees saved.',
-  },
-  {
     icon: Zap,
     title: 'Intelligent Alerts',
     description: 'Receive smart alerts about your system\'s performance to stay informed.',
+  },
+  {
+    icon: ScanEye,
+    title: 'AI Area Analyzer',
+    description: 'Analyze rooftop images to estimate solar potential, cost, and payback period instantly.',
+  },
+  {
+    icon: CloudSun,
+    title: 'Smart Weather Integration',
+    description: 'Get real-time weather data and see its impact on your solar efficiency.',
+  },
+   {
+    icon: Users,
+    title: 'Community Comparison',
+    description: 'Benchmark your energy performance against other universities and campuses.',
+  },
+  {
+    icon: Wallet,
+    title: 'Smart Benefits Summary',
+    description: 'Instantly see your total money saved, CO₂ reduced, and equivalent trees planted.',
+  },
+  {
+    icon: FileDown,
+    title: 'Automated Reporting',
+    description: 'Download comprehensive monthly performance and savings reports in one click.',
   },
 ];
 
