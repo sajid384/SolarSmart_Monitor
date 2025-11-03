@@ -5,6 +5,8 @@ import { User, onAuthStateChanged } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
 import { useAuth as useFirebaseAuth, useFirestore } from "@/firebase";
 import type { UserProfile } from "@/lib/types";
+import { errorEmitter } from "@/firebase/error-emitter";
+import { FirestorePermissionError } from "@/firebase/errors";
 
 interface AuthContextType {
   user: UserProfile | null;
@@ -33,9 +35,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const adminRoleRef = doc(db, "roles_admin", firebaseUser.uid);
         
         try {
+          const userDocPromise = getDoc(userDocRef).catch(error => {
+            errorEmitter.emit('permission-error', new FirestorePermissionError({
+              path: userDocRef.path,
+              operation: 'get',
+            }));
+            throw error; // Re-throw to be caught by the outer try-catch
+          });
+
+          const adminRoleDocPromise = getDoc(adminRoleRef).catch(error => {
+             errorEmitter.emit('permission-error', new FirestorePermissionError({
+              path: adminRoleRef.path,
+              operation: 'get',
+            }));
+            throw error; // Re-throw
+          });
+
           const [userDoc, adminRoleDoc] = await Promise.all([
-            getDoc(userDocRef),
-            getDoc(adminRoleRef)
+            userDocPromise,
+            adminRoleDocPromise
           ]);
           
           const userRole = adminRoleDoc.exists() ? 'Admin' : 'User';
@@ -50,7 +68,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               role: userRole,
             });
           } else {
-            // Handle case where user exists in Auth but not Firestore
+            // This case might indicate a missing user profile document.
+            // For now, we'll create a default user profile object.
             setUser({
               uid: firebaseUser.uid,
               email: firebaseUser.email,
@@ -59,9 +78,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             });
           }
         } catch (error) {
-          console.error("Error fetching user data:", error);
-          // Set basic user info even if Firestore fails
-          setUser({
+          // Errors are already emitted, but we can log a generic message for debugging if needed.
+          // console.error("Error during user data fetching process:", error);
+          
+          // Set a basic user state to avoid crashing the app
+           setUser({
             uid: firebaseUser.uid,
             email: firebaseUser.email,
             name: firebaseUser.displayName || 'User',
