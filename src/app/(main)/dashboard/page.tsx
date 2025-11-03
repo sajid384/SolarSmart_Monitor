@@ -141,6 +141,11 @@ export default function DashboardPage() {
   const latestData = solarData?.[0];
 
   useEffect(() => {
+    // Fetch weather data once on component mount
+    setWeather(getWeatherData());
+  }, []);
+
+  useEffect(() => {
     const updateAlert = async () => {
       if (latestData) {
         const alertResult = await fetchEnergyAlert({
@@ -164,19 +169,10 @@ export default function DashboardPage() {
       }
     }
 
-    // Fetch weather data
-    setWeather(getWeatherData());
-
     updateAlert();
     updateSuggestion();
 
-    const interval = setInterval(() => {
-        updateAlert();
-        updateSuggestion();
-    }, 15000); 
-
-    return () => clearInterval(interval);
-  }, [latestData, weather]);
+  }, [latestData, weather, targetGeneration]);
 
   return (
     <div className="space-y-6">
