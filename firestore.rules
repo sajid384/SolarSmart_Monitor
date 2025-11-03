@@ -41,12 +41,12 @@ service cloud.firestore {
      * @description Manages access to department information. Admins have read/write access.
      * @path /departments/{departmentId}
      * @allow (create, update, delete) if isAdmin() - Admin creates, updates or deletes a department.
-     * @allow (get, list) if isAdmin() - Admin reads department data.
+     * @allow (get, list) if isSignedIn() - Any signed-in user can read department data.
      * @deny (create, update, delete) if !isAdmin() - Non-admin attempts to modify department.
      * @principle Enforces role-based access; admins manage departments.
      */
     match /departments/{departmentId} {
-      allow get, list: if isAdmin();
+      allow get, list: if isSignedIn();
       allow create, update, delete: if isAdmin();
     }
 
@@ -89,7 +89,7 @@ service cloud.firestore {
        * @allow create if request.auth.uid == uid
        */
     match /roles_admin/{uid} {
-      allow get: if isSignedIn();
+      allow get: if isOwner(uid);
       allow list: if false;
       allow create: if isOwner(uid);
       allow update: if false;
