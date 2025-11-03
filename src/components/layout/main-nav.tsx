@@ -16,8 +16,8 @@ import {
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import { useAuth } from "@/hooks/use-auth";
-import { auth } from "@/lib/firebase";
+import { useAuth as useAppAuth } from "@/hooks/use-auth";
+import { useAuth } from "@/firebase";
 import { signOut } from "firebase/auth";
 import { useRouter } from "next/navigation";
 
@@ -53,8 +53,9 @@ const navItems = [
 ];
 
 export function MainNav({ children }: { children: React.ReactNode }) {
-  const { user } = useAuth();
+  const { user } = useAppAuth();
   const router = useRouter();
+  const auth = useAuth();
   const pathname = usePathname();
 
   const handleLogout = async () => {
@@ -127,7 +128,7 @@ export function MainNav({ children }: { children: React.ReactNode }) {
             <DropdownMenuTrigger asChild>
               <Button variant="secondary" size="icon" className="rounded-full">
                 <Avatar>
-                   <AvatarImage src={user?.photoURL} /> 
+                   {/* <AvatarImage src={user?.photoURL} />  photoURL is not on our user object */}
                   <AvatarFallback>
                     {user?.name ? user.name.charAt(0).toUpperCase() : <UserIcon />}
                   </AvatarFallback>
