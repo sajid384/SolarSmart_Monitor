@@ -12,6 +12,7 @@ import {
   Settings,
   Sun,
   User as UserIcon,
+  Building,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -47,6 +48,7 @@ const navItems = [
   { href: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
   { href: "/analytics", icon: BarChart3, label: "Analytics" },
   { href: "/impact", icon: Leaf, label: "Impact" },
+  { href: "/departments", icon: Building, label: "Departments" },
   { href: "/settings", icon: Settings, label: "Settings" },
 ];
 
@@ -74,7 +76,7 @@ export function MainNav({ children }: { children: React.ReactNode }) {
             <SidebarMenuItem key={item.href}>
               <Link href={item.href} legacyBehavior passHref>
                 <SidebarMenuButton
-                  isActive={pathname === item.href}
+                  isActive={pathname.startsWith(item.href)}
                   className="w-full justify-start"
                 >
                   <item.icon className="h-5 w-5" />

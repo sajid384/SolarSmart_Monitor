@@ -1,11 +1,14 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
+import { collection, query, orderBy, limit } from 'firebase/firestore';
+import { useCollection } from '@/firebase/firestore/use-collection';
+import { useFirestore } from '@/firebase';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Zap, DollarSign, CloudOff, Sun, AlertTriangle, CheckCircle2 } from 'lucide-react';
-import { getRealTimeData, SolarData } from '@/lib/mock-data';
 import { fetchEnergyAlert } from '@/app/actions';
 import type { EnergyGenerationAlertOutput } from '@/ai/flows/intelligent-alerting-module';
+import type { SolarData } from '@/lib/mock-data';
 
 const StatCard = ({ title, value, unit, icon: Icon, colorClass }: { title: string, value: string | number, unit: string, icon: React.ElementType, colorClass: string }) => (
   <Card>
@@ -55,27 +58,42 @@ const AlertCard = ({ alertData }: { alertData: EnergyGenerationAlertOutput | nul
 
 
 export default function DashboardPage() {
-  const [data, setData] = useState<SolarData | null>(null);
   const [alert, setAlert] = useState<EnergyGenerationAlertOutput | null>(null);
   const targetGeneration = 100; // kWh, example target
+  const firestore = useFirestore();
+  
+  // Example: Use a hardcoded departmentId for now. This should be dynamic in a real app.
+  const departmentId = 'computer-science';
+
+  const solarDataQuery = useMemo(() => {
+    if (!firestore) return null;
+    return query(
+      collection(firestore, 'departments', departmentId, 'solarData'),
+      orderBy('timestamp', 'desc'),
+      limit(1)
+    );
+  }, [firestore, departmentId]);
+
+  const { data: solarData, isLoading } = useCollection<SolarData>(solarDataQuery);
+
+  const latestData = solarData?.[0];
 
   useEffect(() => {
-    const updateData = async () => {
-      const newData = getRealTimeData();
-      setData(newData);
-      
-      const alertResult = await fetchEnergyAlert({
-        predictedGeneration: newData.powerGenerated,
-        targetGeneration: targetGeneration,
-      });
-      setAlert(alertResult);
+    const updateAlert = async () => {
+      if (latestData) {
+        const alertResult = await fetchEnergyAlert({
+          predictedGeneration: latestData.powerGenerated,
+          targetGeneration: targetGeneration,
+        });
+        setAlert(alertResult);
+      }
     };
 
-    updateData(); // Initial call
-    const interval = setInterval(updateData, 5000); // Update every 5 seconds
+    updateAlert();
+    const interval = setInterval(updateAlert, 5000); 
 
     return () => clearInterval(interval);
-  }, []);
+  }, [latestData]);
 
   return (
     <div className="space-y-6">
@@ -83,10 +101,10 @@ export default function DashboardPage() {
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
         <div className="lg:col-span-3">
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-2">
-            <StatCard title="Power Generated" value={data?.powerGenerated ?? '...'} unit="kWh" icon={Sun} colorClass="text-yellow-500" />
-            <StatCard title="Energy Consumed" value={data?.powerConsumed ?? '...'} unit="kWh" icon={Zap} colorClass="text-blue-500" />
-            <StatCard title="Money Saved" value={data ? `PKR ${data.moneySaved}` : '...'} unit="This month" icon={DollarSign} colorClass="text-green-500" />
-            <StatCard title="CO₂ Reduced" value={data?.co2Reduced ?? '...'} unit="kg this month" icon={CloudOff} colorClass="text-gray-500" />
+            <StatCard title="Power Generated" value={isLoading ? '...' : latestData?.powerGenerated ?? 'N/A'} unit="kWh" icon={Sun} colorClass="text-yellow-500" />
+            <StatCard title="Energy Consumed" value={isLoading ? '...' : latestData?.powerConsumed ?? 'N/A'} unit="kWh" icon={Zap} colorClass="text-blue-500" />
+            <StatCard title="Money Saved" value={isLoading ? '...' : `PKR ${latestData?.moneySaved ?? 'N/A'}`} unit="This month" icon={DollarSign} colorClass="text-green-500" />
+            <StatCard title="CO₂ Reduced" value={isLoading ? '...' : latestData?.co2Reduced ?? 'N/A'} unit="kg this month" icon={CloudOff} colorClass="text-gray-500" />
           </div>
         </div>
         <div className="lg:col-span-2">
