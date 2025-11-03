@@ -29,11 +29,11 @@ service cloud.firestore {
      * @path /users/{userId}
      * @allow (get, update) if isOwner(userId) - User can read/update their own profile.
      * @allow (get, list) if isAdmin() - Admin can read all user profiles.
-     * @deny (create, delete)
+     * @deny (delete)
      * @principle Users manage their own data; Admins have read-only oversight.
      */
     match /users/{userId} {
-      allow get, update: if isOwner(userId);
+      allow create, get, update: if isOwner(userId);
       allow list: if isAdmin();
     }
 
@@ -89,7 +89,7 @@ service cloud.firestore {
        * @allow create if request.auth.uid == uid
        */
     match /roles_admin/{uid} {
-      allow get: if isOwner(uid);
+      allow get: if isSignedIn();
       allow list: if false;
       allow create: if isOwner(uid);
       allow update: if false;
