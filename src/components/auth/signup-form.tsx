@@ -60,11 +60,19 @@ export function SignupForm() {
       const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
       const user = userCredential.user;
 
+      // Set the user profile document
       await setDoc(doc(db, "users", user.uid), {
         name: values.name,
         email: values.email,
         role: values.role,
       });
+
+      // If the user is an admin, create an entry in the roles_admin collection
+      if (values.role === "Admin") {
+        await setDoc(doc(db, "roles_admin", user.uid), {
+          isAdmin: true,
+        });
+      }
 
       toast({
         title: "Account Created",

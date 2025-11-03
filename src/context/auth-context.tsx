@@ -9,6 +9,7 @@ import type { UserProfile } from "@/lib/types";
 interface AuthContextType {
   user: UserProfile | null;
   loading: boolean;
+  isAdmin: boolean;
 }
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -16,19 +17,29 @@ export const AuthContext = createContext<AuthContextType | undefined>(undefined)
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser: User | null) => {
       if (firebaseUser) {
         const userDocRef = doc(db, "users", firebaseUser.uid);
-        const userDoc = await getDoc(userDocRef);
+        const adminRoleRef = doc(db, "roles_admin", firebaseUser.uid);
+        
+        const [userDoc, adminRoleDoc] = await Promise.all([
+          getDoc(userDocRef),
+          getDoc(adminRoleRef)
+        ]);
+        
+        const userRole = adminRoleDoc.exists() ? 'Admin' : 'User';
+        setIsAdmin(adminRoleDoc.exists());
+
         if (userDoc.exists()) {
           const userData = userDoc.data();
           setUser({
             uid: firebaseUser.uid,
             email: firebaseUser.email,
             name: userData.name || 'User',
-            role: userData.role || 'User',
+            role: userRole,
           });
         } else {
           // Handle case where user exists in Auth but not Firestore
@@ -36,11 +47,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             uid: firebaseUser.uid,
             email: firebaseUser.email,
             name: firebaseUser.displayName || 'User',
-            role: 'User',
+            role: userRole,
           });
         }
       } else {
         setUser(null);
+        setIsAdmin(false);
       }
       setLoading(false);
     });
@@ -48,7 +60,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => unsubscribe();
   }, []);
 
-  const value = { user, loading };
+  const value = { user, loading, isAdmin };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
