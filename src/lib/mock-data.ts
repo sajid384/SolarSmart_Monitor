@@ -55,6 +55,7 @@ export const getTotalImpactData = () => {
     return {
         totalCo2Reduced: 75000,
         totalEnergyGenerated: 105000,
+        totalMoneySaved: 1575000, // 105,000 kWh * 15 PKR/kWh
     }
 }
 

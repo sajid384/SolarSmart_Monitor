@@ -31,4 +31,6 @@ export interface RoofAnalysis {
   panelCount: number;
   estimatedGeneration: number;
   analysisDate: any;
+  setupCost?: number;
+  paybackPeriod?: number;
 }

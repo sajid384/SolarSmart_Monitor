@@ -28,7 +28,7 @@ const RoofAnalysisOutputSchema = z.object({
     .describe('Estimated number of solar panels that can be installed.'),
   estimatedGeneration: z
     .number()
-    .describe('Simulated potential annual energy generation in kWh.'),
+    .describe('Simulated potential monthly energy generation in kWh.'),
 });
 export type RoofAnalysisOutput = z.infer<typeof RoofAnalysisOutputSchema>;
 
@@ -42,7 +42,7 @@ const prompt = ai.definePrompt({
   name: 'roofAnalyzerPrompt',
   input: {schema: RoofAnalysisInputSchema},
   output: {schema: RoofAnalysisOutputSchema},
-  prompt: `You are a solar installation expert. Analyze the following rooftop image.
+  prompt: `You are a solar installation expert. Analyze the following image of a rooftop or open area.
 Your goal is to estimate the potential for solar panel installation.
 
 Image: {{media url=photoDataUri}}
@@ -50,10 +50,10 @@ Image: {{media url=photoDataUri}}
 Based on the image, provide the following estimations:
 1.  **Usable Area (in square meters):** Identify the flat, unobstructed areas suitable for solar panels.
 2.  **Panel Count:** Assuming a standard panel size of 1.7m x 1m (1.7 sq-m), calculate how many panels could fit in the usable area.
-3.  **Estimated Annual Generation (in kWh):** Assume a conservative estimate of 450 kWh per panel per year.
+3.  **Estimated Monthly Generation (in kWh):** Assume a conservative estimate of 40 kWh per panel per month.
 
 Return only the structured JSON output with your simulated numbers. Do not add any commentary.
-If the image is not a rooftop, return all values as 0.`,
+If the image is not a rooftop or suitable area, return all values as 0.`,
 });
 
 const roofAnalyzerFlow = ai.defineFlow(
@@ -63,8 +63,6 @@ const roofAnalyzerFlow = ai.defineFlow(
     outputSchema: RoofAnalysisOutputSchema,
   },
   async input => {
-    // In a real app, you might add steps here to validate the image
-    // or call other services before prompting the model.
     const {output} = await prompt(input);
     return output!;
   }

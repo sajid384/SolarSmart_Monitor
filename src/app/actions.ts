@@ -4,6 +4,8 @@ import { getEnergyGenerationAlert } from '@/ai/flows/intelligent-alerting-module
 import type { EnergyGenerationAlertInput, EnergyGenerationAlertOutput } from '@/ai/flows/intelligent-alerting-module';
 import { getSmartSuggestion, type SmartSuggestionInput, type SmartSuggestionOutput } from '@/ai/flows/smart-suggestion-flow';
 import { analyzeRooftop, type RoofAnalysisInput, type RoofAnalysisOutput } from '@/ai/flows/roof-analyzer-flow';
+import { analyzeRoofCosts, type RoofCostAnalysisInput, type RoofCostAnalysisOutput } from '@/ai/flows/roof-cost-analyzer-flow';
+
 
 export async function fetchEnergyAlert(input: EnergyGenerationAlertInput): Promise<EnergyGenerationAlertOutput> {
     try {
@@ -40,6 +42,19 @@ export async function fetchRoofAnalysis(input: RoofAnalysisInput): Promise<RoofA
             usableArea: 0,
             panelCount: 0,
             estimatedGeneration: 0,
+        }
+    }
+}
+
+export async function fetchRoofCostAnalysis(input: RoofCostAnalysisInput): Promise<RoofCostAnalysisOutput> {
+    try {
+        const result = await analyzeRoofCosts(input);
+        return result;
+    } catch (error) {
+        console.error("Error fetching roof cost analysis:", error);
+        return {
+            setupCost: 0,
+            paybackPeriod: 0,
         }
     }
 }

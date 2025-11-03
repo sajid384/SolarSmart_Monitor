@@ -15,12 +15,10 @@ import {
   Building,
   ScanEye,
 } from "lucide-react";
-
-import { cn } from "@/lib/utils";
+import { useRouter } from "next/navigation";
+import { signOut } from "firebase/auth";
 import { useAuth as useAppAuth } from "@/hooks/use-auth";
 import { useAuth } from "@/firebase";
-import { signOut } from "firebase/auth";
-import { useRouter } from "next/navigation";
 
 import {
   SidebarProvider,
@@ -46,9 +44,9 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 const navItems = [
   { href: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
   { href: "/analytics", icon: BarChart3, label: "Analytics" },
-  { href: "/impact", icon: Leaf, label: "Impact" },
+  { href: "/benefits", icon: Leaf, label: "Benefits" },
   { href: "/departments", icon: Building, label: "Departments" },
-  { href: "/roof-analyzer", icon: ScanEye, label: "Roof Analyzer" },
+  { href: "/ai-area-analyzer", icon: ScanEye, label: "AI Area Analyzer" },
   { href: "/settings", icon: Settings, label: "Settings" },
 ];
 

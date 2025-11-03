@@ -170,11 +170,20 @@
       "properties": {
         "userId": { "type": "string" },
         "imageUrl": { "type": "string", "format": "uri" },
-        "usableArea": { "type": "number" },
-        "panelCount": { "type": "number" },
-        "estimatedGeneration": { "type": "number" },
-        "analysisDate": { "type": "string", "format": "date-time" }
-      }
+        "usableArea": { "type": "number", "description": "Estimated usable area in square meters." },
+        "panelCount": { "type": "number", "description": "Estimated number of solar panels that can be installed." },
+        "estimatedGeneration": { "type": "number", "description": "Estimated monthly energy generation in kWh." },
+        "analysisDate": { "type": "string", "format": "date-time" },
+        "setupCost": { "type": "number", "description": "Estimated total setup cost in PKR." },
+        "paybackPeriod": { "type": "number", "description": "Estimated payback period in years." }
+      },
+      "required": [
+        "usableArea",
+        "panelCount",
+        "estimatedGeneration",
+        "setupCost",
+        "paybackPeriod"
+      ]
     }
   },
   "auth": {

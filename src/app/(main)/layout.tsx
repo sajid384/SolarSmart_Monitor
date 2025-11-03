@@ -8,7 +8,7 @@ export default function MainLayout({
 }) {
   return (
     <ProtectedRoute>
-      <MainNav>{children}</MainNav>
+        {children}
     </ProtectedRoute>
   );
 }
