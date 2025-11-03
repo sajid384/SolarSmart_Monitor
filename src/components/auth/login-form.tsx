@@ -65,9 +65,9 @@ export function LoginForm() {
   return (
     <Card className="w-full max-w-md">
       <CardHeader className="text-center">
-        <div className="mx-auto mb-4 flex items-center justify-center">
+         <Link href="/" className="mx-auto mb-4 flex items-center justify-center">
           <Sun className="h-10 w-10 text-primary" />
-        </div>
+        </Link>
         <CardTitle className="text-3xl font-bold">Welcome Back</CardTitle>
         <CardDescription>Log in to your Solaris Monitor account</CardDescription>
       </CardHeader>
