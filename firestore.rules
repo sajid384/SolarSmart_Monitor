@@ -85,12 +85,13 @@ service cloud.firestore {
       /**
        * @description Manages admin roles. Existence of a document grants admin privileges.
        * @path /roles_admin/{uid}
+       * @allow get if isOwner(uid) - Allows a user to check their own admin status.
        * @allow create if request.auth.uid == uid
        */
     match /roles_admin/{uid} {
-      allow get: if isAdmin();
+      allow get: if isOwner(uid);
       allow list: if false;
-      allow create: if request.auth.uid == uid;
+      allow create: if isOwner(uid);
       allow update: if false;
       allow delete: if false;
     }
