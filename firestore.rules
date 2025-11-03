@@ -6,6 +6,7 @@
  * Admins have broad read/write access, while users are typically restricted to reading data related to their assigned department.
  *
  * Data Structure:
+ * - /users/{userId}: Stores user profile information.
  * - /departments/{departmentId}: Stores department information.
  * - /departments/{departmentId}/solarData/{solarDataId}: Stores solar data for each department.
  * - /departments/{departmentId}/alerts/{alertId}: Stores alerts related to energy generation.
@@ -22,6 +23,19 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    /**
+     * @description Manages access to user profiles.
+     * @path /users/{userId}
+     * @allow (get, update) if isOwner(userId) - User can read/update their own profile.
+     * @allow (get, list) if isAdmin() - Admin can read all user profiles.
+     * @deny (create, delete)
+     * @principle Users manage their own data; Admins have read-only oversight.
+     */
+    match /users/{userId} {
+      allow get, update: if isOwner(userId);
+      allow list: if isAdmin();
+    }
 
     /**
      * @description Manages access to department information. Admins have read/write access.
@@ -84,6 +98,10 @@ service cloud.firestore {
     // Helper functions
     function isSignedIn() {
       return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
     }
 
     function isAdmin() {
