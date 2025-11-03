@@ -34,6 +34,14 @@ export function LoginForm() {
   const [isLoading, setIsLoading] = useState(false);
   const auth = useFirebaseAuth();
 
+  const form = useForm<z.infer<typeof formSchema>>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      email: "",
+      password: "",
+    },
+  });
+
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
     try {
