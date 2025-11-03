@@ -10,7 +10,7 @@
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
-export const RoofCostAnalysisInputSchema = z.object({
+const RoofCostAnalysisInputSchema = z.object({
   panelCount: z.number().describe('The estimated number of solar panels.'),
   estimatedGeneration: z
     .number()
@@ -18,7 +18,7 @@ export const RoofCostAnalysisInputSchema = z.object({
 });
 export type RoofCostAnalysisInput = z.infer<typeof RoofCostAnalysisInputSchema>;
 
-export const RoofCostAnalysisOutputSchema = z.object({
+const RoofCostAnalysisOutputSchema = z.object({
   setupCost: z
     .number()
     .describe('Estimated total setup cost in PKR, including panels, inverter, and labor.'),
