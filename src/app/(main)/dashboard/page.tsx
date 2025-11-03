@@ -1,9 +1,9 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import { collection, query, orderBy, limit } from 'firebase/firestore';
 import { useCollection } from '@/firebase/firestore/use-collection';
-import { useFirestore } from '@/firebase';
+import { useFirestore, useMemoFirebase } from '@/firebase';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Zap, DollarSign, CloudOff, Sun, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { fetchEnergyAlert } from '@/app/actions';
@@ -65,7 +65,7 @@ export default function DashboardPage() {
   // Example: Use a hardcoded departmentId for now. This should be dynamic in a real app.
   const departmentId = 'computer-science';
 
-  const solarDataQuery = useMemo(() => {
+  const solarDataQuery = useMemoFirebase(() => {
     if (!firestore) return null;
     return query(
       collection(firestore, 'departments', departmentId, 'solarData'),
