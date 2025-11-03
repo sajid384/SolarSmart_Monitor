@@ -140,6 +140,41 @@
         "message",
         "solarDataId"
       ]
+    },
+    "WeatherData": {
+      "title": "Weather Data",
+      "description": "Stores real-time weather information and sunlight efficiency.",
+      "type": "object",
+      "properties": {
+        "timestamp": { "type": "string", "format": "date-time" },
+        "temperature": { "type": "number" },
+        "windSpeed": { "type": "number" },
+        "humidity": { "type": "number" },
+        "sunlightEfficiency": { "type": "string", "enum": ["High", "Medium", "Low"] }
+      }
+    },
+    "SmartSuggestion": {
+      "title": "AI Smart Suggestion",
+      "description": "Stores AI-generated maintenance or performance suggestions.",
+      "type": "object",
+      "properties": {
+        "timestamp": { "type": "string", "format": "date-time" },
+        "suggestion": { "type": "string" },
+        "relatedData": { "type": "object" }
+      }
+    },
+    "RoofAnalysis": {
+      "title": "Roof Analysis",
+      "description": "Stores the results of a rooftop image analysis.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "imageUrl": { "type": "string", "format": "uri" },
+        "usableArea": { "type": "number" },
+        "panelCount": { "type": "number" },
+        "estimatedGeneration": { "type": "number" },
+        "analysisDate": { "type": "string", "format": "date-time" }
+      }
     }
   },
   "auth": {
@@ -154,88 +189,48 @@
         "path": "/users/{userId}",
         "definition": {
           "entityName": "UserProfile",
-          "schema": {
-            "$ref": "#/backend/entities/UserProfile"
-          },
-          "description": "Stores user profile information.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique ID of the user."
-            }
-          ]
+          "schema": { "$ref": "#/backend/entities/UserProfile" },
+          "description": "Stores user profile information."
         }
       },
       {
         "path": "/departments/{departmentId}",
         "definition": {
           "entityName": "Department",
-          "schema": {
-            "$ref": "#/backend/entities/Department"
-          },
-          "description": "Stores department information. Admins have read/write access.",
-          "params": [
-            {
-              "name": "departmentId",
-              "description": "Unique identifier for the department."
-            }
-          ]
+          "schema": { "$ref": "#/backend/entities/Department" },
+          "description": "Stores department information. Admins have read/write access."
         }
       },
       {
         "path": "/departments/{departmentId}/solarData/{solarDataId}",
         "definition": {
           "entityName": "SolarData",
-          "schema": {
-            "$ref": "#/backend/entities/SolarData"
-          },
-          "description": "Stores solar data associated with each department. Includes denormalized 'departmentId' for authorization independence.",
-          "params": [
-            {
-              "name": "departmentId",
-              "description": "Unique identifier for the department."
-            },
-            {
-              "name": "solarDataId",
-              "description": "Unique identifier for the solar data entry."
-            }
-          ]
+          "schema": { "$ref": "#/backend/entities/SolarData" },
+          "description": "Stores solar data associated with each department."
         }
       },
       {
         "path": "/departments/{departmentId}/alerts/{alertId}",
         "definition": {
           "entityName": "Alert",
-          "schema": {
-            "$ref": "#/backend/entities/Alert"
-          },
-          "description": "Stores alerts related to energy generation for each department. Includes denormalized 'departmentId' for authorization independence.",
-          "params": [
-            {
-              "name": "departmentId",
-              "description": "Unique identifier for the department."
-            },
-            {
-              "name": "alertId",
-              "description": "Unique identifier for the alert."
-            }
-          ]
+          "schema": { "$ref": "#/backend/entities/Alert" },
+          "description": "Stores alerts related to energy generation for each department."
         }
       },
       {
         "path": "/roles_admin/{uid}",
         "definition": {
           "entityName": "role",
-          "schema": {
-            "$ref": "#/backend/entities/Department"
-          },
-          "description": "Stores admin roles. Existence of a document grants admin privileges.",
-          "params": [
-            {
-              "name": "uid",
-              "description": "User ID of the admin."
-            }
-          ]
+          "schema": { "$ref": "#/backend/entities/Department" },
+          "description": "Stores admin roles. Existence of a document grants admin privileges."
+        }
+      },
+      {
+        "path": "/users/{userId}/roofAnalyses/{analysisId}",
+        "definition": {
+          "entityName": "RoofAnalysis",
+          "schema": { "$ref": "#/backend/entities/RoofAnalysis" },
+          "description": "Stores roof analysis results for a user."
         }
       }
     ],

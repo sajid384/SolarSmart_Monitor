@@ -13,6 +13,7 @@ import {
   Sun,
   User as UserIcon,
   Building,
+  ScanEye,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -47,6 +48,7 @@ const navItems = [
   { href: "/analytics", icon: BarChart3, label: "Analytics" },
   { href: "/impact", icon: Leaf, label: "Impact" },
   { href: "/departments", icon: Building, label: "Departments" },
+  { href: "/roof-analyzer", icon: ScanEye, label: "Roof Analyzer" },
   { href: "/settings", icon: Settings, label: "Settings" },
 ];
 

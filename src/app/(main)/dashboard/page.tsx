@@ -5,10 +5,11 @@ import { collection, query, orderBy, limit } from 'firebase/firestore';
 import { useCollection } from '@/firebase/firestore/use-collection';
 import { useFirestore, useMemoFirebase } from '@/firebase';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
-import { Zap, DollarSign, CloudOff, Sun, AlertTriangle, CheckCircle2 } from 'lucide-react';
-import { fetchEnergyAlert } from '@/app/actions';
+import { Zap, DollarSign, CloudOff, Sun, AlertTriangle, CheckCircle2, Thermometer, Wind, BrainCircuit, MessageSquareWarning, Droplet } from 'lucide-react';
+import { fetchEnergyAlert, fetchSmartSuggestion } from '@/app/actions';
 import type { EnergyGenerationAlertOutput } from '@/ai/flows/intelligent-alerting-module';
-import type { SolarData } from '@/lib/mock-data';
+import type { SolarData, WeatherData } from '@/lib/types';
+import { getWeatherData } from '@/lib/mock-data';
 
 const StatCard = ({ title, value, unit, icon: Icon, colorClass }: { title: string, value: string | number, unit: string, icon: React.ElementType, colorClass: string }) => (
   <Card>
@@ -56,13 +57,74 @@ const AlertCard = ({ alertData }: { alertData: EnergyGenerationAlertOutput | nul
   );
 }
 
+const WeatherCard = ({ weatherData }: { weatherData: WeatherData | null }) => {
+  const efficiencyMap = {
+    High: "text-green-500",
+    Medium: "text-yellow-500",
+    Low: "text-red-500",
+  }
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Weather & Sunlight Efficiency</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {weatherData ? (
+          <>
+            <div className="flex items-center justify-between">
+              <span className="font-medium">Sunlight Efficiency</span>
+              <span className={`font-bold ${efficiencyMap[weatherData.sunlightEfficiency]}`}>{weatherData.sunlightEfficiency}</span>
+            </div>
+            <div className="flex items-center justify-between text-sm">
+                <span className="text-muted-foreground flex items-center gap-2"><Thermometer className="h-4 w-4" /> Temperature</span>
+                <span>{weatherData.temperature}°C</span>
+            </div>
+             <div className="flex items-center justify-between text-sm">
+                <span className="text-muted-foreground flex items-center gap-2"><Wind className="h-4 w-4" /> Wind Speed</span>
+                <span>{weatherData.windSpeed} km/h</span>
+            </div>
+            <div className="flex items-center justify-between text-sm">
+                <span className="text-muted-foreground flex items-center gap-2"><Droplet className="h-4 w-4" /> Humidity</span>
+                <span>{weatherData.humidity}%</span>
+            </div>
+          </>
+        ) : (
+          <p>Loading weather data...</p>
+        )}
+      </CardContent>
+    </Card>
+  )
+}
+
+const AISuggestionCard = ({ suggestion, isLoading }: { suggestion: string | null, isLoading: boolean }) => {
+  return (
+    <Card>
+      <CardHeader className="flex flex-row items-center gap-2 space-y-0">
+        <BrainCircuit className="h-6 w-6 text-primary" />
+        <CardTitle>AI Smart Suggestion</CardTitle>
+      </CardHeader>
+      <CardContent>
+        {isLoading ? (
+          <p className="text-muted-foreground">Analyzing data...</p>
+        ) : suggestion ? (
+          <p className="text-sm">{suggestion}</p>
+        ) : (
+          <p className="text-sm text-muted-foreground flex items-center gap-2"><MessageSquareWarning className="h-4 w-4"/>No suggestions at the moment. System performing optimally.</p>
+        )}
+      </CardContent>
+    </Card>
+  )
+}
+
 
 export default function DashboardPage() {
   const [alert, setAlert] = useState<EnergyGenerationAlertOutput | null>(null);
+  const [weather, setWeather] = useState<WeatherData | null>(null);
+  const [suggestion, setSuggestion] = useState<string | null>(null);
+  const [suggestionLoading, setSuggestionLoading] = useState(false);
   const targetGeneration = 100; // kWh, example target
   const firestore = useFirestore();
-  
-  // Example: Use a hardcoded departmentId for now. This should be dynamic in a real app.
+
   const departmentId = 'computer-science';
 
   const solarDataQuery = useMemoFirebase(() => {
@@ -88,12 +150,33 @@ export default function DashboardPage() {
         setAlert(alertResult);
       }
     };
+    
+    const updateSuggestion = async () => {
+      if(latestData && weather) {
+        setSuggestionLoading(true);
+        const result = await fetchSmartSuggestion({
+            currentOutput: latestData.powerGenerated,
+            efficiency: weather.sunlightEfficiency,
+            historicalAverage: 55, // Mock data
+        });
+        setSuggestion(result.suggestion);
+        setSuggestionLoading(false);
+      }
+    }
+
+    // Fetch weather data
+    setWeather(getWeatherData());
 
     updateAlert();
-    const interval = setInterval(updateAlert, 5000); 
+    updateSuggestion();
+
+    const interval = setInterval(() => {
+        updateAlert();
+        updateSuggestion();
+    }, 15000); 
 
     return () => clearInterval(interval);
-  }, [latestData]);
+  }, [latestData, weather]);
 
   return (
     <div className="space-y-6">
@@ -102,17 +185,18 @@ export default function DashboardPage() {
         <div className="lg:col-span-3">
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-2">
             <StatCard title="Power Generated" value={isLoading ? '...' : latestData?.powerGenerated ?? 'N/A'} unit="kWh" icon={Sun} colorClass="text-yellow-500" />
-            <StatCard title="Energy Consumed" value={isLoading ? '...' : latestData?.powerConsumed ?? 'N/A'} unit="kWh" icon={Zap} colorClass="text-blue-500" />
+            <StatCard title="Energy Consumed" value={isLoading ? '...' : latestData?.energyConsumed ?? 'N/A'} unit="kWh" icon={Zap} colorClass="text-blue-500" />
             <StatCard title="Money Saved" value={isLoading ? '...' : `PKR ${latestData?.moneySaved ?? 'N/A'}`} unit="This month" icon={DollarSign} colorClass="text-green-500" />
             <StatCard title="CO₂ Reduced" value={isLoading ? '...' : latestData?.co2Reduced ?? 'N/A'} unit="kg this month" icon={CloudOff} colorClass="text-gray-500" />
           </div>
         </div>
-        <div className="lg:col-span-2">
-          <AlertCard alertData={alert} />
+        <div className="lg:col-span-2 grid grid-rows-2 gap-4">
+           <AlertCard alertData={alert} />
+           <WeatherCard weatherData={weather} />
         </div>
       </div>
-       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-1">
-        {/* Placeholder for future charts or components */}
+       <div className="grid gap-4 md:grid-cols-1">
+        <AISuggestionCard suggestion={suggestion} isLoading={suggestionLoading} />
       </div>
     </div>
   );

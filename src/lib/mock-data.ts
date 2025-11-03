@@ -1,15 +1,4 @@
-export interface SolarData {
-  powerGenerated: number;
-  powerConsumed: number;
-  moneySaved: number;
-  co2Reduced: number;
-}
-
-export interface ChartDataPoint {
-  time: string;
-  generated: number;
-  consumed: number;
-}
+import { ChartDataPoint, SolarData, WeatherData, SunlightEfficiency } from "./types";
 
 let currentGeneration = 50;
 let currentConsumption = 40;
@@ -30,7 +19,8 @@ export const getRealTimeData = (): SolarData => {
     powerGenerated: parseFloat(currentGeneration.toFixed(2)),
     powerConsumed: parseFloat(currentConsumption.toFixed(2)),
     moneySaved: parseFloat(moneySaved.toFixed(2)),
-    co2Reduced: parseFloat(co2Reduced.toFixed(2))
+    co2Reduced: parseFloat(co2Reduced.toFixed(2)),
+    timestamp: new Date(),
   };
 };
 
@@ -66,4 +56,14 @@ export const getTotalImpactData = () => {
         totalCo2Reduced: 75000,
         totalEnergyGenerated: 105000,
     }
+}
+
+export const getWeatherData = (): WeatherData => {
+  const efficiencies: SunlightEfficiency[] = ['High', 'Medium', 'Low'];
+  return {
+    temperature: parseFloat((28 + (Math.random() * 5)).toFixed(1)),
+    windSpeed: parseFloat((5 + (Math.random() * 10)).toFixed(1)),
+    humidity: Math.floor(40 + (Math.random() * 20)),
+    sunlightEfficiency: efficiencies[Math.floor(Math.random() * efficiencies.length)],
+  }
 }
