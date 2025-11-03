@@ -182,6 +182,11 @@ export function SignupForm() {
             Log in
           </Link>
         </div>
+        <div className="mt-4 text-center text-sm">
+          <Link href="/" className="text-sm text-muted-foreground hover:text-primary">
+              Back to Home
+          </Link>
+        </div>
       </CardContent>
     </Card>
   );

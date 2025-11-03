@@ -34,14 +34,6 @@ export function LoginForm() {
   const [isLoading, setIsLoading] = useState(false);
   const auth = useFirebaseAuth();
 
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
-    defaultValues: {
-      email: "",
-      password: "",
-    },
-  });
-
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
     try {
@@ -110,6 +102,11 @@ export function LoginForm() {
           Don't have an account?{" "}
           <Link href="/signup" className="font-medium text-primary hover:underline">
             Sign up
+          </Link>
+        </div>
+        <div className="mt-4 text-center text-sm">
+          <Link href="/" className="text-sm text-muted-foreground hover:text-primary">
+              Back to Home
           </Link>
         </div>
       </CardContent>
