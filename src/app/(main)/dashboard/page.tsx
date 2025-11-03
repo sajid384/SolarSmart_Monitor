@@ -2,14 +2,23 @@
 
 import { useState, useEffect } from 'react';
 import { collection, query, orderBy, limit } from 'firebase/firestore';
-import { useCollection } from '@/firebase/firestore/use-collection';
-import { useFirestore, useMemoFirebase } from '@/firebase';
+import { useCollection, useMemoFirebase, useFirestore } from '@/firebase';
+
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Zap, DollarSign, CloudOff, Sun, AlertTriangle, CheckCircle2, Thermometer, Wind, BrainCircuit, MessageSquareWarning, Droplet } from 'lucide-react';
 import { fetchEnergyAlert, fetchSmartSuggestion } from '@/app/actions';
 import type { EnergyGenerationAlertOutput } from '@/ai/flows/intelligent-alerting-module';
 import type { SolarData, WeatherData } from '@/lib/types';
 import { getWeatherData } from '@/lib/mock-data';
+
+const defaultSolarData: SolarData = {
+    powerGenerated: 245.6,
+    energyConsumed: 180.3,
+    moneySaved: 3250,
+    co2Reduced: 95.4,
+    timestamp: new Date(),
+};
+
 
 const StatCard = ({ title, value, unit, icon: Icon, colorClass }: { title: string, value: string | number, unit: string, icon: React.ElementType, colorClass: string }) => (
   <Card>
@@ -121,7 +130,7 @@ export default function DashboardPage() {
   const [alert, setAlert] = useState<EnergyGenerationAlertOutput | null>(null);
   const [weather, setWeather] = useState<WeatherData | null>(null);
   const [suggestion, setSuggestion] = useState<string | null>(null);
-  const [suggestionLoading, setSuggestionLoading] = useState(false);
+  const [suggestionLoading, setSuggestionLoading] = useState(true);
   const targetGeneration = 100; // kWh, example target
   const firestore = useFirestore();
 
@@ -136,9 +145,9 @@ export default function DashboardPage() {
     );
   }, [firestore, departmentId]);
 
-  const { data: solarData, isLoading } = useCollection<SolarData>(solarDataQuery);
+  const { data: solarData, isLoading: isSolarDataLoading } = useCollection<SolarData>(solarDataQuery);
 
-  const latestData = solarData?.[0];
+  const [displayData, setDisplayData] = useState<SolarData>(defaultSolarData);
 
   useEffect(() => {
     // Fetch weather data once on component mount
@@ -146,33 +155,49 @@ export default function DashboardPage() {
   }, []);
 
   useEffect(() => {
-    const updateAlert = async () => {
-      if (latestData) {
+    const liveData = solarData?.[0];
+    let dataToUse = liveData ?? defaultSolarData;
+
+     // Simulate live updates
+    const interval = setInterval(() => {
+        dataToUse = {
+            ...dataToUse,
+            powerGenerated: parseFloat((dataToUse.powerGenerated + (Math.random() - 0.45) * 2).toFixed(2)),
+            energyConsumed: parseFloat((dataToUse.energyConsumed + (Math.random() - 0.4) * 1.5).toFixed(2)),
+        }
+        setDisplayData(dataToUse);
+    }, 10000);
+
+
+    const updateAlertAndSuggestion = async () => {
+        if (!dataToUse || !weather) return;
+
+        setSuggestionLoading(true);
+
         const alertResult = await fetchEnergyAlert({
-          predictedGeneration: latestData.powerGenerated,
-          targetGeneration: targetGeneration,
+            predictedGeneration: dataToUse.powerGenerated,
+            targetGeneration: targetGeneration,
         });
         setAlert(alertResult);
-      }
-    };
-    
-    const updateSuggestion = async () => {
-      if(latestData && weather) {
-        setSuggestionLoading(true);
-        const result = await fetchSmartSuggestion({
-            currentOutput: latestData.powerGenerated,
+
+        const suggestionResult = await fetchSmartSuggestion({
+            currentOutput: dataToUse.powerGenerated,
             efficiency: weather.sunlightEfficiency,
             historicalAverage: 55, // Mock data
         });
-        setSuggestion(result.suggestion);
+        setSuggestion(suggestionResult.suggestion);
+        
         setSuggestionLoading(false);
-      }
-    }
+    };
 
-    updateAlert();
-    updateSuggestion();
+    updateAlertAndSuggestion();
+    setDisplayData(dataToUse);
 
-  }, [latestData, weather, targetGeneration]);
+    return () => clearInterval(interval);
+
+  }, [solarData, weather, targetGeneration]);
+
+  const isLoading = isSolarDataLoading && displayData === defaultSolarData;
 
   return (
     <div className="space-y-6">
@@ -180,10 +205,10 @@ export default function DashboardPage() {
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
         <div className="lg:col-span-3">
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-2">
-            <StatCard title="Power Generated" value={isLoading ? '...' : latestData?.powerGenerated ?? 'N/A'} unit="kWh" icon={Sun} colorClass="text-yellow-500" />
-            <StatCard title="Energy Consumed" value={isLoading ? '...' : latestData?.energyConsumed ?? 'N/A'} unit="kWh" icon={Zap} colorClass="text-blue-500" />
-            <StatCard title="Money Saved" value={isLoading ? '...' : `PKR ${latestData?.moneySaved ?? 'N/A'}`} unit="This month" icon={DollarSign} colorClass="text-green-500" />
-            <StatCard title="CO₂ Reduced" value={isLoading ? '...' : latestData?.co2Reduced ?? 'N/A'} unit="kg this month" icon={CloudOff} colorClass="text-gray-500" />
+            <StatCard title="Power Generated" value={isLoading ? '...' : displayData.powerGenerated} unit="kWh" icon={Sun} colorClass="text-yellow-500" />
+            <StatCard title="Energy Consumed" value={isLoading ? '...' : displayData.energyConsumed} unit="kWh" icon={Zap} colorClass="text-blue-500" />
+            <StatCard title="Money Saved" value={isLoading ? '...' : `PKR ${displayData.moneySaved.toLocaleString()}`} unit="This month" icon={DollarSign} colorClass="text-green-500" />
+            <StatCard title="CO₂ Reduced" value={isLoading ? '...' : displayData.co2Reduced.toLocaleString()} unit="kg this month" icon={CloudOff} colorClass="text-gray-500" />
           </div>
         </div>
         <div className="lg:col-span-2 grid grid-rows-2 gap-4">

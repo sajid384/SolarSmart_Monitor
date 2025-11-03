@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { fetchRoofAnalysis, fetchRoofCostAnalysis } from '@/app/actions';
 import type { RoofAnalysis } from '@/lib/types';
-import { UploadCloud, Image as ImageIcon, Loader2, AreaChart, CircleDollarSign, Calendar, Zap, Sun } from 'lucide-react';
+import { UploadCloud, Image as ImageIcon, Loader2, AreaChart, CircleDollarSign, Calendar, Zap, Sun, BrainCircuit } from 'lucide-react';
 import Image from 'next/image';
 
 type AnalysisResult = RoofAnalysis & {
@@ -26,6 +26,38 @@ const ResultCard = ({ label, value, icon: Icon }: { label: string, value: string
         </CardContent>
     </Card>
 )
+
+const AISuggestionCard = ({ result }: { result: AnalysisResult | null }) => {
+    let suggestion = "Upload an image to get a smart suggestion.";
+    let isLoading = false;
+
+    if (result) {
+        if (result.usableArea > 50 && result.paybackPeriod && result.paybackPeriod < 5) {
+            suggestion = "Excellent potential! This area is highly suitable for a cost-effective solar installation with a quick return on investment. We recommend proceeding with a detailed survey.";
+        } else if (result.usableArea > 0) {
+            suggestion = "Good potential. This area can support a solar installation that will lead to significant energy savings over time. Further analysis is recommended to optimize the setup.";
+        } else {
+            suggestion = "This area does not appear suitable for a major solar installation due to obstructions or limited space. Consider exploring other rooftops or open areas on campus.";
+        }
+    }
+
+    return (
+        <Card>
+            <CardHeader className="flex flex-row items-center gap-2 space-y-0">
+                <BrainCircuit className="h-6 w-6 text-primary" />
+                <CardTitle>AI Smart Suggestion</CardTitle>
+            </CardHeader>
+            <CardContent>
+                {isLoading ? (
+                <p className="text-muted-foreground">Analyzing data...</p>
+                ) : (
+                <p className="text-sm">{suggestion}</p>
+                )}
+            </CardContent>
+        </Card>
+    );
+};
+
 
 export default function AiAreaAnalyzerPage() {
     const [file, setFile] = useState<File | null>(null);
@@ -57,6 +89,7 @@ export default function AiAreaAnalyzerPage() {
 
         setIsLoading(true);
         setError(null);
+        setAnalysisResult(null);
 
         try {
             const reader = new FileReader();
@@ -64,6 +97,9 @@ export default function AiAreaAnalyzerPage() {
             reader.onloadend = async () => {
                 const base64data = reader.result as string;
                 
+                // Show loading state immediately for analysis cards
+                setAnalysisResult({} as AnalysisResult);
+
                 const analysisRes = await fetchRoofAnalysis({ photoDataUri: base64data });
 
                 if (analysisRes.usableArea > 0) {
@@ -80,13 +116,17 @@ export default function AiAreaAnalyzerPage() {
                         ...costRes,
                     });
                 } else {
-                    setAnalysisResult(analysisRes); // Show 0 results if not a valid roof
+                    setAnalysisResult({ // Show 0 results if not a valid roof
+                        ...analysisRes,
+                        setupCost: 0,
+                        paybackPeriod: 0,
+                    }); 
                 }
+                 setIsLoading(false);
             };
         } catch (err) {
             console.error(err);
             setError("An error occurred during analysis. Please try again.");
-        } finally {
             setIsLoading(false);
         }
     };
@@ -113,7 +153,7 @@ export default function AiAreaAnalyzerPage() {
             {preview && (
                 <div className="mt-4 flex flex-col items-center gap-4">
                    <div className="relative w-full max-w-md aspect-video rounded-lg overflow-hidden border">
-                     <Image src={preview} alt="Image preview" layout="fill" objectFit="cover" />
+                     <Image src={preview} alt="Image preview" fill objectFit="cover" />
                    </div>
                     <Button onClick={handleAnalyze} disabled={isLoading}>
                         {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Zap className="mr-2 h-4 w-4" />}
@@ -125,20 +165,23 @@ export default function AiAreaAnalyzerPage() {
         </CardContent>
       </Card>
       
-      {analysisResult && (
-        <Card>
-            <CardHeader>
-                <CardTitle>Analysis Results</CardTitle>
-                <CardDescription>Based on the provided image, here's the estimated solar potential.</CardDescription>
-            </CardHeader>
-            <CardContent className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                <ResultCard label="Usable Area" value={`${analysisResult.usableArea} m²`} icon={AreaChart} />
-                <ResultCard label="Est. Panel Count" value={analysisResult.panelCount} icon={Sun} />
-                <ResultCard label="Est. Monthly Generation" value={`${analysisResult.estimatedGeneration} kWh`} icon={Zap} />
-                <ResultCard label="Est. Setup Cost" value={`PKR ${analysisResult.setupCost?.toLocaleString() ?? 'N/A'}`} icon={CircleDollarSign} />
-                <ResultCard label="Est. Payback Period" value={`${analysisResult.paybackPeriod ?? 'N/A'} years`} icon={Calendar} />
-            </CardContent>
-        </Card>
+       {analysisResult && (
+        <>
+            <Card>
+                <CardHeader>
+                    <CardTitle>Analysis Results</CardTitle>
+                    <CardDescription>Based on the provided image, here's the estimated solar potential.</CardDescription>
+                </CardHeader>
+                <CardContent className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                    <ResultCard label="Usable Area" value={`${analysisResult.usableArea?.toLocaleString() ?? '...'} m²`} icon={AreaChart} />
+                    <ResultCard label="Est. Panel Count" value={analysisResult.panelCount?.toLocaleString() ?? '...'} icon={Sun} />
+                    <ResultCard label="Est. Monthly Generation" value={`${analysisResult.estimatedGeneration?.toLocaleString() ?? '...'} kWh`} icon={Zap} />
+                    <ResultCard label="Est. Setup Cost" value={`PKR ${analysisResult.setupCost?.toLocaleString() ?? '...'}`} icon={CircleDollarSign} />
+                    <ResultCard label="Est. Payback Period" value={`${analysisResult.paybackPeriod?.toLocaleString() ?? '...'} years`} icon={Calendar} />
+                </CardContent>
+            </Card>
+            <AISuggestionCard result={analysisResult} />
+        </>
       )}
     </div>
   );

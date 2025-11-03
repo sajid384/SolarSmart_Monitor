@@ -9,7 +9,7 @@ export interface UserProfile {
 
 export interface SolarData {
   powerGenerated: number;
-  powerConsumed: number;
+  energyConsumed: number;
   moneySaved: number;
   co2Reduced: number;
   timestamp: any;
