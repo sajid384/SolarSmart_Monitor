@@ -1,5 +1,35 @@
 {
   "entities": {
+    "UserProfile": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User Profile",
+      "type": "object",
+      "description": "Represents a user's profile information.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The user's full name."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "The user's email address."
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "Admin",
+            "User"
+          ],
+          "description": "The user's role in the application."
+        }
+      },
+      "required": [
+        "name",
+        "email",
+        "role"
+      ]
+    },
     "Department": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Department",
@@ -121,6 +151,22 @@
   "firestore": {
     "structure": [
       {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "UserProfile",
+          "schema": {
+            "$ref": "#/backend/entities/UserProfile"
+          },
+          "description": "Stores user profile information.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique ID of the user."
+            }
+          ]
+        }
+      },
+      {
         "path": "/departments/{departmentId}",
         "definition": {
           "entityName": "Department",
@@ -193,6 +239,6 @@
         }
       }
     ],
-    "reasoning": "The Firestore structure is designed to support the SolarSmart Monitor application, focusing on role-based access (Admin/User) to monitor solar energy usage, savings, and CO₂ reduction in real-time. It leverages path-based ownership and denormalization to ensure authorization independence and efficient data retrieval.\n\n*   **/departments**: This collection stores department-specific information.  Admins will have read/write access here. The departmentId is used in other collections as a foreign key.  This enables efficient querying and organization of data related to specific departments.\n*   **/departments/{departmentId}/solarData**: This subcollection stores solar data associated with each department. The `departmentId` is denormalized into each `solarData` document to enforce authorization independence.  Admins can manage all data, while users can read solar data specific to their assigned department. The 1:N relationship between Department and SolarData is implemented using a subcollection.\n*   **/departments/{departmentId}/alerts**:  This subcollection stores alerts related to energy generation for each department. The `departmentId` is denormalized into each `alert` document. The `solarDataId` field provides a reference to the specific SolarData document that triggered the alert. The 1:N relationship between Department and Alert is implemented using a subcollection.\n*   **/roles_admin/{uid}**: This collection stores admin roles. The existence of a document in this collection grants admin privileges. This simplifies security rules by using existence checks instead of complex data comparisons.\n\nThis structure achieves Authorization Independence by denormalizing the `departmentId` into the `solarData` and `alerts` documents, avoiding the need for `get()` calls in security rules to verify department ownership. QAPs are supported through structural segregation; each collection has a homogeneous security posture.  Role-based access is enforced using the `roles_admin` collection in conjunction with path-based ownership to control access to department-specific data."
+    "reasoning": "The Firestore structure is designed to support the SolarSmart Monitor application, focusing on role-based access (Admin/User) to monitor solar energy usage, savings, and CO₂ reduction in real-time. It leverages path-based ownership and denormalization to ensure authorization independence and efficient data retrieval.\n\n*   **/users**: Stores user profile information. Users can manage their own profile.\n*   **/departments**: This collection stores department-specific information.  Admins will have read/write access here. The departmentId is used in other collections as a foreign key.  This enables efficient querying and organization of data related to specific departments.\n*   **/departments/{departmentId}/solarData**: This subcollection stores solar data associated with each department. The `departmentId` is denormalized into each `solarData` document to enforce authorization independence.  Admins can manage all data, while users can read solar data specific to their assigned department. The 1:N relationship between Department and SolarData is implemented using a subcollection.\n*   **/departments/{departmentId}/alerts**:  This subcollection stores alerts related to energy generation for each department. The `departmentId` is denormalized into each `alert` document. The `solarDataId` field provides a reference to the specific SolarData document that triggered the alert. The 1:N relationship between Department and Alert is implemented using a subcollection.\n*   **/roles_admin/{uid}**: This collection stores admin roles. The existence of a document in this collection grants admin privileges. This simplifies security rules by using existence checks instead of complex data comparisons.\n\nThis structure achieves Authorization Independence by denormalizing the `departmentId` into the `solarData` and `alerts` documents, avoiding the need for `get()` calls in security rules to verify department ownership. QAPs are supported through structural segregation; each collection has a homogeneous security posture.  Role-based access is enforced using the `roles_admin` collection in conjunction with path-based ownership to control access to department-specific data."
   }
 }

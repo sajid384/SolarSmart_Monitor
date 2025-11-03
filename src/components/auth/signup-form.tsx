@@ -6,11 +6,12 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { createUserWithEmailAndPassword } from "firebase/auth";
-import { doc, setDoc } from "firebase/firestore";
+import { doc } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
 import { Loader2, Sun } from "lucide-react";
+import { setDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -56,39 +57,44 @@ export function SignupForm() {
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
-    try {
-      const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
-      const user = userCredential.user;
+    
+    createUserWithEmailAndPassword(auth, values.email, values.password)
+      .then(userCredential => {
+        const user = userCredential.user;
 
-      // Set the user profile document
-      await setDoc(doc(db, "users", user.uid), {
-        name: values.name,
-        email: values.email,
-        role: values.role,
-      });
+        const userProfileData = {
+          name: values.name,
+          email: values.email,
+          role: values.role,
+        };
+        const userDocRef = doc(db, "users", user.uid);
+        setDocumentNonBlocking(userDocRef, userProfileData, { merge: false });
 
-      // If the user is an admin, create an entry in the roles_admin collection
-      if (values.role === "Admin") {
-        await setDoc(doc(db, "roles_admin", user.uid), {
-          isAdmin: true,
+        if (values.role === "Admin") {
+          const adminRoleData = { isAdmin: true };
+          const adminDocRef = doc(db, "roles_admin", user.uid);
+          setDocumentNonBlocking(adminDocRef, adminRoleData, { merge: false });
+        }
+
+        toast({
+          title: "Account Created",
+          description: "You have successfully signed up. Redirecting...",
         });
-      }
+        router.push("/dashboard");
 
-      toast({
-        title: "Account Created",
-        description: "You have successfully signed up. Redirecting...",
+      })
+      .catch((error: any) => {
+        // This will catch auth errors (e.g., email-already-in-use)
+        // Firestore permission errors are now handled by the non-blocking writer.
+        toast({
+          variant: "destructive",
+          title: "Signup Failed",
+          description: error.message || "An unexpected error occurred.",
+        });
+      })
+      .finally(() => {
+        setIsLoading(false);
       });
-      router.push("/dashboard");
-
-    } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Signup Failed",
-        description: error.message || "An unexpected error occurred.",
-      });
-    } finally {
-      setIsLoading(false);
-    }
   }
 
   return (
